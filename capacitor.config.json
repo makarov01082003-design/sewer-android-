@@ -1,0 +1,9 @@
+{
+  "appId": "com.sewer.terminal",
+  "appName": "sewer",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#000000"
+  }
+}
