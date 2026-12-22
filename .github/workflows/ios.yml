@@ -1,0 +1,43 @@
+name: Build iOS
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: Copy QR scanner library
+        run: cp node_modules/jsqr/dist/jsQR.js www/jsQR.min.js
+      - run: npx cap add ios
+      - name: App icon
+        run: |
+          for f in ios/App/App/Assets.xcassets/AppIcon.appiconset/*.png; do
+            cp resources/icon.png "$f"
+          done
+      - run: npx cap sync ios
+      - name: Fullscreen settings
+        run: |
+          P=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Сканирование чека Sewer'" $P || true
+          /usr/libexec/PlistBuddy -c "Set :UIStatusBarHidden true" $P || /usr/libexec/PlistBuddy -c "Add :UIStatusBarHidden bool true" $P
+          /usr/libexec/PlistBuddy -c "Set :UIViewControllerBasedStatusBarAppearance false" $P || /usr/libexec/PlistBuddy -c "Add :UIViewControllerBasedStatusBarAppearance bool false" $P
+      - name: Build unsigned archive
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Make ipa
+        run: |
+          mkdir Payload
+          cp -R build/App.xcarchive/Products/Applications/App.app Payload/
+          zip -r Sewer.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sewer-ipa
+          path: Sewer.ipa
