@@ -1557,7 +1557,7 @@ var FB_CONFIG={apiKey:"AIzaSyDyoDWc43lPUx37M-xoxPkhJPZcB-CGfuM",authDomain:"sewe
     var nonce = Math.random().toString(36).slice(2,10);
     cur = { card: card, amt: amt, nonce: nonce, text: confirmed };
     var payload = "SWR1." + card + "." + amt + "." + nonce + "." + sig(card, amt, nonce);
-    if (DB) DB.doc("qrs/" + nonce).set({card: card, amt: Number(amt), ts: Date.now()}).catch(function(){});
+    if (DB) DB.doc("qrs/" + nonce).set({card: card, amt: Number(amt), ts: Date.now()}).catch(function(err){ $("dbst").textContent = "Ошибка записи QR: " + (err && err.message ? err.message : err); });
     try{
       var m = QRGen.make(payload), n = m.length, q = 4, sc = Math.max(2, Math.floor(280/(n+2*q))), sz = (n+2*q)*sc;
       var cv = document.createElement("canvas"); cv.width = cv.height = sz;
