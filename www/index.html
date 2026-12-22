@@ -1567,6 +1567,7 @@ var FB_CONFIG={apiKey:"AIzaSyDyoDWc43lPUx37M-xoxPkhJPZcB-CGfuM",authDomain:"sewe
       $("qrbox").innerHTML = ""; $("qrbox").appendChild(cv);
     }catch(e){ $("qrbox").textContent = "Не удалось создать QR"; }
     $("qrsum").textContent = "К оплате: " + confirmed;
+    if (DB) watchQr(nonce);
     show("sqr");
   }
 
@@ -1639,6 +1640,21 @@ var FB_CONFIG={apiKey:"AIzaSyDyoDWc43lPUx37M-xoxPkhJPZcB-CGfuM",authDomain:"sewe
     }, function(err){ $("dbst").textContent = "Ошибка базы: " + (err && err.message ? err.message : err); });
   }
 
+  var qrUnsub = null;
+  function watchQr(n){
+    if (!DB) return;
+    if (qrUnsub){ qrUnsub(); qrUnsub = null; }
+    var seen = false;
+    qrUnsub = DB.doc("qrs/" + n).onSnapshot(function(snap){
+      if (snap.exists){ seen = true; return; }
+      if (seen && cur && cur.nonce === n){
+        var c = cur; cur = null;
+        if (qrUnsub){ qrUnsub(); qrUnsub = null; }
+        finish(c.text);
+      }
+    }, function(err){ $("dbst").textContent = "Ошибка базы: " + (err && err.message ? err.message : err); });
+  }
+
   function finish(amountText){
     prepAudio();
     clearTimeout(timer);
@@ -1664,7 +1680,7 @@ var FB_CONFIG={apiKey:"AIzaSyDyoDWc43lPUx37M-xoxPkhJPZcB-CGfuM",authDomain:"sewe
     if (confirmed) showQr(); else show("home");
   });
   $("mchCancel").addEventListener("click", function(){ show("home"); });
-  $("qrCancel").addEventListener("click", function(){ digits = ""; render(); show("home"); });
+  $("qrCancel").addEventListener("click", function(){ if (qrUnsub){ qrUnsub(); qrUnsub = null; } cur = null; digits = ""; render(); show("home"); });
   $("toScanBtn").addEventListener("click", startScan);
   $("scanBack").addEventListener("click", function(){ stopCam(); show("sqr"); });
   cardLabel();
